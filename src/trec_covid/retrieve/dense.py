@@ -74,7 +74,7 @@ class DenseRetriever:
         return self.index.ntotal
 
 
-_CACHE: dict[tuple[str, str], DenseRetriever] = {}
+_CACHE: dict[tuple, DenseRetriever] = {}
 
 
 def search_dense(
@@ -84,7 +84,11 @@ def search_dense(
     index_path: str | Path | None = None,
     config: Mapping[str, Any] | None = None,
 ) -> list[ScoredDocument]:
-    """Chữ ký chuẩn: `search_dense(query, top_k=1000) -> list[ScoredDocument]`."""
+    """Chữ ký chuẩn: `search_dense(query, top_k=1000) -> list[ScoredDocument]`.
+
+    Script đo thời gian nên tự `load_config("dense")` một lần rồi truyền `config=`,
+    để việc đọc YAML không bị tính vào latency.
+    """
     if config is None:
         from trec_covid.config import load_config
 
@@ -94,13 +98,13 @@ def search_dense(
 
         index_path = resolve_path(config, "faiss_index")
 
-    key = (str(Path(index_path).resolve()), config["model"]["query_encoder"])
+    query_model = config["model"]["query_encoder"]
+    max_length = int(config["embedding"]["query_max_length"])
+    device = config["encode"]["device"]
+    fp16 = bool(config["encode"]["fp16"])
+    key = (str(Path(index_path).resolve()), query_model, max_length, device, fp16)
     if key not in _CACHE:
         _CACHE[key] = DenseRetriever(
-            index_path,
-            query_model=config["model"]["query_encoder"],
-            max_length=int(config["embedding"]["query_max_length"]),
-            device=config["encode"]["device"],
-            fp16=bool(config["encode"]["fp16"]),
+            index_path, query_model=query_model, max_length=max_length, device=device, fp16=fp16
         )
     return _CACHE[key].search(query, top_k)

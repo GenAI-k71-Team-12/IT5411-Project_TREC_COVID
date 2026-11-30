@@ -35,11 +35,13 @@ from trec_covid.retrieve.bm25 import search_bm25  # noqa: E402
 
 
 def load_search_dense():
-    """`search_dense` của Người 2, hoặc None nếu chưa cài đặt."""
+    """`search_dense` của Người 2, hoặc None nếu chưa cài đặt hoặc chưa có chỉ mục FAISS."""
     try:
         from trec_covid.retrieve.dense import search_dense
     except ImportError:
         return None
+    if not resolve_path(load_config("dense"), "faiss_index").is_file():
+        return None  # chưa build chỉ mục (indexes/ bị gitignore) -> dùng runs/dense.txt
     return search_dense
 
 
@@ -73,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     queries = [q for _, q in pairs]
     top_k = int(rerank_cfg["top_k"])
     docs, scorer, search_dense = default_docs(), default_scorer(), load_search_dense()
+    dense_cfg = load_config("dense") if search_dense else None  # đọc YAML ngoài vùng đo
 
     dense_run = read_run(args.dense_run)
     dense_of = {q: dense_run.get(str(t), []) for t, q in pairs}
@@ -84,7 +87,10 @@ def main(argv: list[str] | None = None) -> int:
         "fuse": lambda q: fuse(bm25_of[q], dense_of[q], fusion_cfg),
         "rerank": lambda q: rerank(q, fused_of[q], docs, scorer, top_k=top_k),
     }
-    dense_fn = (lambda q: search_dense(q, 1000)) if search_dense else (lambda q: dense_of[q])
+    if search_dense:
+        dense_fn = lambda q: search_dense(q, 1000, config=dense_cfg)  # noqa: E731
+    else:
+        dense_fn = lambda q: dense_of[q]  # noqa: E731
     if search_dense:
         stages["dense"] = dense_fn
     stages["pipeline"] = lambda q: rerank(

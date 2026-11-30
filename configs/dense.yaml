@@ -5,14 +5,13 @@ model:
   # Hai checkpoint phải đi cùng nhau (cùng không gian vector).
 
 embedding:
-  dim: 768
   article_max_length: 512     # title + abstract
   query_max_length: 64        # MedCPT Query-Encoder huấn luyện với 64
-  normalize_l2: true          # bắt buộc: IP = cos chỉ khi đã chuẩn hoá
+  # Cố định trong code (không cấu hình được): chuẩn hoá L2 luôn bật (IP = cos),
+  # dim lấy từ chỉ mục FAISS.
 
-index:
-  type: IndexFlatIP           # KHÔNG có bước train
-  path: indexes/faiss/articles.faiss
+# Chỉ mục: IndexFlatIP cố định trong build_faiss_index (không có bước train);
+# đường dẫn lấy từ paths.faiss_index trong base.yaml.
 
 encode:
   batch_size: 64              # RTX 3080 10 GB + fp16: 64 ổn; hết VRAM thì giảm 32

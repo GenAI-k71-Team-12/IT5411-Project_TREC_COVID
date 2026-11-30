@@ -17,8 +17,9 @@ theo số giai đoạn trong slide.
 | `11_make_dense_run.py` | `search_dense` trên mọi topic -> `runs/dense.txt` | cần chỉ mục FAISS (`03`) |
 | `10_check_reproducible.py` | manifest kết quả, so sánh giữa 2 máy | độ đo 4 chữ số + thứ tự top-10 |
 
-**Đã chạy được:** `01`, `02` (nhánh dữ liệu + BM25, Người 1); `03`, `11` (dense, Người 2); `04`, `05`, `07`–`10` (fusion,
-rerank, đánh giá, Người 3). Các script còn lại mới ở mức khung (chưa có mã).
+**Đã chạy được:** `01`, `02` (nhánh dữ liệu + BM25, Người 1); `04`, `05`, `07`–`10` (fusion,
+rerank, đánh giá, Người 3). `03`, `11` (dense, Người 2) đã có script nhưng **chưa chạy trên dữ liệu thật** (chưa có
+`indexes/faiss/articles.faiss`, `runs/dense.txt`, nDCG@10). Các script còn lại mới ở mức khung (chưa có mã).
 
 Tất cả script đọc tham số từ `configs/` (`--config bm25`), không hard-code
 đường dẫn tuyệt đối; `--out`, `--doc-store`, `--metadata` chỉ để ghi đè khi

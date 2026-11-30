@@ -49,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(args.config)
     enc_cfg, emb_cfg = cfg["encode"], cfg["embedding"]
 
+    if args.limit and args.out is not None:
+        raise SystemExit("[dense] --limit tự ghi ra smoke.faiss, không dùng chung với --out.")
     out_path = args.out or resolve_path(cfg, "faiss_index")
     chunk_dir = resolve_path(cfg, "embeddings")
     if args.limit:                                   # smoke test KHÔNG được ghi đè chỉ mục thật

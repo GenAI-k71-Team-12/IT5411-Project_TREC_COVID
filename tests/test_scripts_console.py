@@ -51,3 +51,17 @@ def test_check_reproducible_khong_crash_va_bao_dung_khi_cp1252(tmp_path):
         ]
     )
     assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")
+
+
+def test_load_search_dense_tra_none_khi_chua_co_chi_muc(tmp_path, monkeypatch):
+    import importlib.util
+
+    path = ROOT / "scripts/09_measure_latency.py"
+    spec = importlib.util.spec_from_file_location("measure_latency", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "resolve_path", lambda cfg, key: tmp_path / "khong_co.faiss")
+    assert mod.load_search_dense() is None
+    (tmp_path / "co.faiss").write_bytes(b"x")
+    monkeypatch.setattr(mod, "resolve_path", lambda cfg, key: tmp_path / "co.faiss")
+    assert mod.load_search_dense() is not None
