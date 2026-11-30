@@ -14,10 +14,12 @@ theo số giai đoạn trong slide.
 | `07_fusion_experiments.py` | 2 run nhánh -> lưới w/α, CV 5-fold -> bảng so sánh fusion | ~5 giây; chọn theo nDCG@10 condensed (ADR 0010) |
 | `08_ablation.py` | các run theo tầng -> bảng ablation 5 tầng | `results/<ngày>_ablation.csv` |
 | `09_measure_latency.py` | đo median/p95 từng tầng | cần GPU cho rerank |
+| `11_make_dense_run.py` | `search_dense` trên mọi topic -> `runs/dense.txt` | cần chỉ mục FAISS (`03`) |
 | `10_check_reproducible.py` | manifest kết quả, so sánh giữa 2 máy | độ đo 4 chữ số + thứ tự top-10 |
 
 **Đã chạy được:** `01`, `02` (nhánh dữ liệu + BM25, Người 1); `04`, `05`, `07`–`10` (fusion,
-rerank, đánh giá, Người 3). Các script còn lại mới ở mức khung (chưa có mã).
+rerank, đánh giá, Người 3). `03`, `11` (dense, Người 2) đã có script nhưng **chưa chạy trên dữ liệu thật** (chưa có
+`indexes/faiss/articles.faiss`, `runs/dense.txt`, nDCG@10). Các script còn lại mới ở mức khung (chưa có mã).
 
 Tất cả script đọc tham số từ `configs/` (`--config bm25`), không hard-code
 đường dẫn tuyệt đối; `--out`, `--doc-store`, `--metadata` chỉ để ghi đè khi
