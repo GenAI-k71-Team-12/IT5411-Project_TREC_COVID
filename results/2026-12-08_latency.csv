@@ -1,0 +1,7 @@
+# commit=311cf0f device=NVIDIA_GeForce_RTX_3050_Ti_Laptop_GPU rerank_top_k=50 fusion=convex queries=40
+stage,median_ms,p95_ms,n,note
+bm25,9.5421,12.2267,40,
+fuse,8.5164,10.7720,40,
+rerank,520.1811,561.3421,40,
+dense,85.3636,103.1393,40,
+pipeline,628.6523,667.1670,40,

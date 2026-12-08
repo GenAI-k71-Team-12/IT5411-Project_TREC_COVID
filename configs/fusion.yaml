@@ -3,10 +3,10 @@
 # Không phải ba lựa chọn ngang nhau — đây là thiết kế thí nghiệm.
 #
 # Tham số dưới đây chọn bằng scripts/07_fusion_experiments.py: nDCG@10 condensed,
-# 5-fold CV theo topic (ADR 0010). Bảng: results/2026-11-05_fusion-comparison.csv.
-# Đo ngày 2026-11-05 với run dense TẠM (dense-tmp) — chạy lại khi có run của Người 2.
+# 5-fold CV theo topic (ADR 0010). Bảng: results/2026-12-08_fusion-comparison.csv.
+# Đo ngày 2026-12-08 với run dense CHÍNH THỨC của Người 2 (runs/dense.txt).
 
-active: convex                # CV cao nhất trong 3 công thức (0.5937; weighted_rrf 0.5899; rrf 0.5730)
+active: convex                # CV cao nhất trong 3 công thức (0.5952; weighted_rrf 0.5819; rrf 0.5715)
 
 top_k: 1000                   # đầu ra cuối là top-1000 (DATA_CONTRACTS §2.3), không phải cả hợp
 
@@ -15,9 +15,9 @@ rrf:
 
 weighted_rrf:
   k: 60
-  w_bm25: 0.4                 # sum(w) = 1; 4/5 fold chọn 0.4
+  w_bm25: 0.4                 # sum(w) = 1; 3/5 fold chọn 0.4 (còn 0.2 và 0.0)
   w_dense: 0.6
 
 convex:
-  alpha: 0.3                  # s = alpha*bm25 + (1-alpha)*dense; 3/5 fold chọn 0.3, 2/5 chọn 0.4
+  alpha: 0.4                  # s = alpha*bm25 + (1-alpha)*dense; 3/5 fold chọn 0.4, 2/5 chọn 0.3
   minmax_scope: per_query     # tính trong từng truy vấn, KHÔNG toàn corpus
