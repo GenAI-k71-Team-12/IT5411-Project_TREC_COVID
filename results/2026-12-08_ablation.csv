@@ -1,0 +1,8 @@
+# commit=311cf0f fusion=convex{'alpha':0.4} rerank=ncbi/MedCPT-Cross-Encoder@top50 postfilter_default=off
+stage,run,ndcg_cut_10,ndcg_cut_20,map,P_5,bpref,n_topics,ndcg10_condensed,judged_10,delta_ndcg10,delta_condensed,note
+BM25,bm25.txt,0.2155,0.1897,0.0609,0.2629,0.2648,35,0.4601,0.4257,,,
+Dense,dense.txt,0.1390,0.1278,0.0438,0.1886,0.2959,35,0.5952,0.2057,,,
+Fusion (convex),convex.txt,0.1978,0.1836,0.0702,0.2800,0.3302,35,0.6034,0.3200,-0.0177,0.0082,tham số fusion in-sample; số CV ở fusion-comparison (ndcg10_cv5)
++Rerank,rerank.txt,0.2174,0.2100,0.0751,0.2400,0.3308,35,0.6320,0.3343,0.0196,0.0286,tham số fusion in-sample; số CV ở fusion-comparison (ndcg10_cv5)
++Residual (docids),rerank_docids.txt,0.2174,0.2100,0.0751,0.2400,0.3308,35,0.6320,0.3343,0.0000,0.0000,tham số fusion in-sample; số CV ở fusion-comparison (ndcg10_cv5)
++Residual (judged),rerank_judged.txt,0.0000,0.0000,0.0000,0.0000,0.0000,35,0.0000,0.0000,-0.2174,-0.6320,tham số fusion in-sample; số CV ở fusion-comparison (ndcg10_cv5)

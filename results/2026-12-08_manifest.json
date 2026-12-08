@@ -1,0 +1,76 @@
+{
+  "runs": {
+    "bm25": {
+      "metrics": {
+        "P_5": 0.2629,
+        "bpref": 0.2648,
+        "map": 0.0609,
+        "n_topics": 35.0,
+        "ndcg_cut_10": 0.2155,
+        "ndcg_cut_20": 0.1897
+      },
+      "order_sha256": "fb4279a9a35fa8dddd3cbc3d2e1fb7d2fe1ae3098137046ab046fcee60a98e1e",
+      "top10_sha256": "cb2efff5e8be483e0a62242b7bc7b7cf8b5018784a1943894d132980ce11ea88"
+    },
+    "convex": {
+      "metrics": {
+        "P_5": 0.28,
+        "bpref": 0.3302,
+        "map": 0.0702,
+        "n_topics": 35.0,
+        "ndcg_cut_10": 0.1978,
+        "ndcg_cut_20": 0.1836
+      },
+      "order_sha256": "9cb6ba1d94f818ffb7cdf71920db1c175091ac713dec2ecbf06219dc3c2fa53c",
+      "top10_sha256": "1ed7fbcf8fdae1e1cc2eb8b1c51d8cab8e372a16aad99a94146ec2028ff8535c"
+    },
+    "dense": {
+      "metrics": {
+        "P_5": 0.1886,
+        "bpref": 0.2959,
+        "map": 0.0438,
+        "n_topics": 35.0,
+        "ndcg_cut_10": 0.139,
+        "ndcg_cut_20": 0.1278
+      },
+      "order_sha256": "ec971c8e7e67919716bd73e0c0ee5aaaf099e836cb312b86f184f592ee8783bc",
+      "top10_sha256": "0d2b523c4fc74e5cb084e0884d3883e789d7336b3c8c9c57e7fcf9d9c8d8b876"
+    },
+    "rerank": {
+      "metrics": {
+        "P_5": 0.24,
+        "bpref": 0.3308,
+        "map": 0.0751,
+        "n_topics": 35.0,
+        "ndcg_cut_10": 0.2174,
+        "ndcg_cut_20": 0.21
+      },
+      "order_sha256": "98c9f5331d5fdde05f836034e73848b98c383242ee8a638497a2338b16f6e53e",
+      "top10_sha256": "d6b1cf434a6373d5854445c36a50ee05d89a37f6635b9ada24720d482ed0e82c"
+    },
+    "rerank_docids": {
+      "metrics": {
+        "P_5": 0.24,
+        "bpref": 0.3308,
+        "map": 0.0751,
+        "n_topics": 35.0,
+        "ndcg_cut_10": 0.2174,
+        "ndcg_cut_20": 0.21
+      },
+      "order_sha256": "98c9f5331d5fdde05f836034e73848b98c383242ee8a638497a2338b16f6e53e",
+      "top10_sha256": "d6b1cf434a6373d5854445c36a50ee05d89a37f6635b9ada24720d482ed0e82c"
+    },
+    "rerank_judged": {
+      "metrics": {
+        "P_5": 0.0,
+        "bpref": 0.0,
+        "map": 0.0,
+        "n_topics": 35.0,
+        "ndcg_cut_10": 0.0,
+        "ndcg_cut_20": 0.0
+      },
+      "order_sha256": "f32ab0294885620a4a50053648ccca41c51f67325e105ecaff19242b4ad2c4c9",
+      "top10_sha256": "8ec4c13517f0d0a3bbf9e55c5a134be7f6a82f68feff7d1079ff75bef3453492"
+    }
+  }
+}
