@@ -2,7 +2,7 @@
 
 - **Ngày:** 2026-11-05
 - **Người:** Người 3 (Fusion · Rerank · Đánh giá)
-- **Trạng thái:** chấp nhận (số liệu đo với run dense tạm, cần chạy lại khi có run của Người 2)
+- **Trạng thái:** chấp nhận; đã chạy lại 2026-12-08 với run dense chính thức (xem cuối file)
 
 ## Bối cảnh
 
@@ -69,3 +69,25 @@ Cổng "vượt cả hai baseline" của ROADMAP Mốc 2 **chưa đạt** với 
   trả lời cho câu hỏi phản biện "nDCG@10 = x nghĩa là gì".
 - Muốn chọn theo nDCG@10 thường thì chạy `--metric raw` và sửa config. ADR này phải được
   thay bằng ADR mới.
+
+## Cập nhật 2026-12-08 (run dense chính thức)
+
+Chạy lại `scripts/07_fusion_experiments.py --tag 2026-12-08` với `runs/dense.txt` của Người 2.
+Bảng đầy đủ: `results/2026-12-08_fusion-comparison.csv`.
+
+| run | nDCG@10 | condensed | CV 5-fold | bpref | tham số |
+|---|---|---|---|---|---|
+| bm25 | 0.2155 | 0.4601 | — | 0.2648 | |
+| dense | 0.1390 | 0.5952 | — | 0.2959 | |
+| rrf | 0.2050 | 0.5715 | 0.5715 | 0.3249 | k = 60 |
+| weighted_rrf | 0.1888 | 0.6019 | 0.5819 | 0.3288 | w_bm25 = 0.4 |
+| convex | 0.1978 | 0.6034 | **0.5952** | **0.3302** | α = 0.4 |
+
+- CV vẫn chọn `convex` (0.5952; weighted_rrf 0.5819; rrf 0.5715). 5 fold chọn α trong khoảng
+  0.3–0.4 (3/5 fold chọn 0.4), nên `configs/fusion.yaml` đổi `alpha: 0.3 → 0.4`.
+- Trên condensed, convex in-sample 0.6034 nhỉnh hơn dense 0.5952 (+0.0082) nhưng chỉ thắng 14
+  topic, thua 19, hoà 2; với số CV thì **ngang** dense (0.5952). Kết luận "fusion chỉ ngang
+  dense trên nDCG@10 condensed" vẫn giữ; lợi thế của fusion nằm ở bpref (0.3302 so với 0.2959)
+  và MAP (0.0702 so với 0.0438).
+- Cổng "vượt cả hai baseline" của ROADMAP Mốc 2 vẫn **chưa đạt** trên nDCG@10 thường (0.1978 so
+  với BM25 0.2155), nhưng toàn pipeline có rerank đã vượt (0.2174) — xem chương thực nghiệm §5.2.
