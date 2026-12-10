@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, replace
+from pathlib import Path
 
 from trec_covid.schemas import DocumentRecord, ScoredDocument, SnippetResult
 from trec_covid.web.app import create_app
@@ -319,3 +320,45 @@ def test_healthz_reports_ready():
     response = make_client().get("/healthz")
     assert response.status_code == 200
     assert response.get_json()["status"] == "ok"
+
+
+# ---------------------------------------------------------------------------
+# Giao diện: tài nguyên cục bộ, trạng thái tải, responsive
+# ---------------------------------------------------------------------------
+
+STATIC_DIR = Path(__file__).resolve().parents[1] / "src" / "trec_covid" / "web" / "static"
+
+
+def test_page_uses_only_local_assets():
+    text = make_client().get("/?q=covid").get_data(as_text=True).lower()
+
+    assert 'href="/static/style.css"' in text
+    assert 'src="/static/app.js"' in text
+    for marker in ("cdn.", "unpkg", "jsdelivr", "fonts.googleapis", "@import"):
+        assert marker not in text
+
+
+def test_stylesheet_is_responsive_and_self_contained():
+    stylesheet = STATIC_DIR / "style.css"
+    assert stylesheet.exists(), "style.css phải nằm trong web/static"
+
+    css = stylesheet.read_text(encoding="utf-8").lower()
+    assert "@media" in css
+    assert "font-family" in css
+    assert "@import" not in css
+    for marker in ("cdn.", "unpkg", "jsdelivr", "fonts.googleapis"):
+        assert marker not in css
+
+
+def test_script_shows_loading_state_on_submit():
+    script = STATIC_DIR / "app.js"
+    assert script.exists(), "app.js phải nằm trong web/static"
+
+    source = script.read_text(encoding="utf-8")
+    assert 'addEventListener("submit"' in source
+    assert "loading" in source
+    assert "disabled" in source
+
+    text = make_client().get("/").get_data(as_text=True)
+    assert 'id="loading"' in text
+    assert "hidden" in text[text.index('id="loading"') :].split(">", 1)[0]
