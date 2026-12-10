@@ -9,3 +9,21 @@ Bất biến:
     3. Không trộn bài — câu của bài A chỉ dưới tiêu đề bài A
     4. Không sinh văn bản — không dùng LLM tóm tắt/diễn giải
 """
+
+from trec_covid.snippet.scorer import (
+    SnippetGenerator,
+    clear_cache,
+    generate_snippets,
+    highlight_terms,
+    truncate_sentence,
+)
+from trec_covid.snippet.splitter import split_sentences
+
+__all__ = [
+    "SnippetGenerator",
+    "clear_cache",
+    "generate_snippets",
+    "highlight_terms",
+    "split_sentences",
+    "truncate_sentence",
+]

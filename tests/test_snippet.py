@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from trec_covid.snippet.scorer import highlight_terms, truncate_sentence
+from trec_covid.schemas import DocumentRecord
+from trec_covid.snippet.scorer import SnippetGenerator, highlight_terms, truncate_sentence
 from trec_covid.snippet.splitter import split_sentences
 
 
@@ -123,3 +124,131 @@ def test_truncate_window_contains_keyword_at_start():
     out = truncate_sentence(sentence, ["remdesivir"], max_words=40)
     assert "remdesivir" in out
     assert out.endswith("\u2026")
+
+CFG = {
+    "max_sentences_per_doc": 5,
+    "sentences_in_output": 1,
+    "truncate_words": 40,
+    "splitter": {"min_length": 10, "abbreviations": ["al", "e.g", "i.e", "vs", "Fig", "No", "Dr"]},
+    "scoring": {"method": "cross_encoder"},
+    "highlight": {"stem": True, "css_class": "hl"},
+    "cache": {"enabled": True, "max_entries": 500},
+}
+
+
+class FakeScorer:
+    def __init__(self, scores=None, *, fail=False):
+        self.scores = scores or {}
+        self.fail = fail
+        self.calls = []
+
+    def __call__(self, query, articles):
+        self.calls.append((query, list(articles)))
+        if self.fail:
+            raise RuntimeError("model boom")
+        return [self.scores.get(article, 0.0) for article in articles]
+
+
+def test_selects_keyword_sentence_with_highest_ce_score():
+    doc = DocumentRecord(
+        "d1",
+        "T",
+        "Short intro. The vaccine was effective. Other vaccine text.",
+    )
+    scorer = FakeScorer(
+        {
+            "The vaccine was effective.": 10.0,
+            "Other vaccine text.": 2.0,
+        }
+    )
+    result = SnippetGenerator(scorer=scorer, config=CFG).generate("vaccine", [doc])["d1"]
+    assert result.sentence == "The vaccine was effective."
+    assert result.sentence_index == 1
+    assert result.score == 10.0
+    assert '<mark class="hl">vaccine</mark>' in result.highlighted_html
+
+
+def test_falls_back_to_first_sentence_when_no_keyword():
+    doc = DocumentRecord("d1", "T", "First sentence here. Second sentence there.")
+    result = (
+        SnippetGenerator(scorer=FakeScorer(), config=CFG)
+        .generate("remdesivir", [doc])["d1"]
+    )
+    assert result.sentence == "First sentence here."
+    assert result.sentence_index == 0
+    assert result.score == 0.0
+    assert result.has_abstract is True
+
+
+def test_empty_abstract_contract():
+    doc = DocumentRecord("d1", "Only title", "")
+    result = (
+        SnippetGenerator(scorer=FakeScorer(), config=CFG)
+        .generate("covid", [doc])["d1"]
+    )
+    assert result.sentence == ""
+    assert result.sentence_index == -1
+    assert result.score == 0.0
+    assert result.has_abstract is False
+    assert "Không có tóm tắt" in result.highlighted_html
+
+
+def test_cache_hit_skips_scorer_on_second_call():
+    doc = DocumentRecord("d1", "T", "The vaccine was effective in 2020.")
+    scorer = FakeScorer({"The vaccine was effective in 2020.": 7.0})
+    generator = SnippetGenerator(scorer=scorer, config=CFG)
+    first = generator.generate("vaccine", [doc])["d1"]
+    second = generator.generate("vaccine", [doc])["d1"]
+    assert first == second
+    assert len(scorer.calls) == 1
+
+
+def test_lexical_method_does_not_call_scorer():
+    doc = DocumentRecord("d1", "T", "The vaccine was effective in 2020.")
+    scorer = FakeScorer(fail=True)
+    cfg = {**CFG, "scoring": {"method": "lexical"}}
+    result = SnippetGenerator(scorer=scorer, config=cfg).generate("vaccine", [doc])["d1"]
+    assert scorer.calls == []
+    assert result.sentence == "The vaccine was effective in 2020."
+    assert result.score > 0
+
+
+def test_scorer_failure_falls_back_to_lexical():
+    doc = DocumentRecord("d1", "T", "The vaccine was effective in 2020.")
+    result = (
+        SnippetGenerator(scorer=FakeScorer(fail=True), config=CFG)
+        .generate("vaccine", [doc])["d1"]
+    )
+    assert result.sentence == "The vaccine was effective in 2020."
+    assert result.score > 0
+
+
+def test_sentence_is_verbatim_substring_of_abstract():
+    abstract = "BACKGROUND: The trial enrolled patients. The vaccine reduced deaths by 30%."
+    doc = DocumentRecord("d1", "T", abstract)
+    result = (
+        SnippetGenerator(scorer=FakeScorer(), config=CFG)
+        .generate("vaccine", [doc])["d1"]
+    )
+    assert result.sentence in abstract
+
+
+def test_truncation_keeps_keyword_for_long_sentence():
+    abstract = ("word " * 60 + "vaccine " + "tail " * 5).strip() + "."
+    doc = DocumentRecord("d1", "T", abstract)
+    result = (
+        SnippetGenerator(scorer=FakeScorer(), config=CFG)
+        .generate("vaccine", [doc])["d1"]
+    )
+    assert "vaccine" in result.sentence
+    assert "…" in result.sentence
+
+
+def test_generate_snippets_helper_returns_all_documents():
+    docs = [
+        DocumentRecord("d1", "T1", "The vaccine was effective."),
+        DocumentRecord("d2", "T2", ""),
+    ]
+    results = SnippetGenerator(scorer=FakeScorer(), config=CFG).generate("vaccine", docs)
+    assert set(results) == {"d1", "d2"}
+    assert results["d2"].has_abstract is False
