@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 from trec_covid.schemas import DocumentRecord, ScoredDocument, SnippetResult
-from trec_covid.web.service import SearchService
+from trec_covid.web.app import create_app
+from trec_covid.web.service import BranchScores, SearchPage, SearchService, StageTimings
 
 
 def make_documents(count: int = 25) -> dict[str, DocumentRecord]:
@@ -179,3 +180,142 @@ def test_timings_have_all_stages():
         "total_ms",
     }
     assert page.timings.total_ms >= 0
+
+
+# ---------------------------------------------------------------------------
+# Flask routes (fake service)
+# ---------------------------------------------------------------------------
+
+
+def make_page(*, total_hits=25, total_pages=3, page=1, results=None):
+    if results is None:
+        results = [
+            {
+                "cord_uid": f"d{index}",
+                "rank": (page - 1) * 10 + index + 1,
+                "score": 9.0,
+                "title": f"Title {index}",
+                "authors": "Author A",
+                "journal": "Journal",
+                "publish_time": "2020-01-01",
+                "doi": "10.1000/example",
+                "abstract": "Abstract about vaccine.",
+                "snippet_html": "<mark>vaccine</mark> was effective.",
+                "snippet_text": "vaccine was effective.",
+                "has_abstract": True,
+            }
+            for index in range(min(10, total_hits))
+        ]
+
+    from trec_covid.schemas import SearchResultItem
+
+    items = [SearchResultItem(**result) for result in results]
+    return SearchPage(
+        query="covid",
+        page=page,
+        page_size=10,
+        total_hits=total_hits,
+        total_pages=total_pages,
+        results=items,
+        timings=StageTimings(1.0, 2.0, 3.0, 4.0, 5.0, 15.0),
+        branch_scores={
+            item.cord_uid: BranchScores(1, 10.0, 2, 0.9, 3, 5.0, item.rank)
+            for item in items
+        },
+    )
+
+
+class FakeService:
+    def __init__(self, page=None, *, error=None):
+        self.page = page or make_page()
+        self.error = error
+        self.calls = []
+
+    def search(self, query, page=1):
+        self.calls.append((query, page))
+        if self.error:
+            raise self.error
+        return replace(self.page, query=query, page=page)
+
+    def health(self):
+        return {"status": "ok", "documents": 25, "page_size": 10}
+
+
+def make_client(service=None):
+    app = create_app(service=service or FakeService())
+    app.config.update(TESTING=True)
+    return app.test_client()
+
+
+def test_home_renders_search_form():
+    response = make_client().get("/")
+    text = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert 'name="q"' in text
+    assert "Tìm kiếm" in text
+
+
+def test_results_render_cards_with_snippet_and_source_label():
+    text = make_client().get("/?q=covid").get_data(as_text=True)
+    assert "Title 0" in text
+    assert "10.1000/example" in text
+    assert "trích nguyên văn" in text
+    assert "<mark>vaccine</mark>" in text
+
+
+def test_pagination_preserves_query_and_page():
+    text = make_client().get("/?q=covid&page=2").get_data(as_text=True)
+    assert "q=covid" in text
+    assert "page=3" in text
+
+
+def test_debug_mode_shows_four_branch_scores_and_latency():
+    text = make_client().get("/?q=covid&debug=1").get_data(as_text=True)
+    assert "BM25" in text
+    assert "Dense" in text
+    assert "Fusion" in text
+    assert "Rerank" in text
+    assert "ms" in text
+
+
+def test_invalid_page_falls_back_to_one():
+    service = FakeService()
+    response = make_client(service).get("/?q=covid&page=abc")
+    assert response.status_code == 200
+    assert service.calls == [("covid", 1)]
+
+
+def test_empty_query_does_not_call_service():
+    service = FakeService()
+    response = make_client(service).get("/?q=+++")
+    assert response.status_code == 200
+    assert service.calls == []
+
+
+def test_empty_results_show_message():
+    service = FakeService(make_page(total_hits=0, total_pages=0, results=[]))
+    text = make_client(service).get("/?q=covid").get_data(as_text=True)
+    assert "Không tìm thấy" in text
+
+
+def test_service_error_returns_friendly_500():
+    service = FakeService(error=RuntimeError("boom"))
+    response = make_client(service).get("/?q=covid")
+    text = response.get_data(as_text=True)
+    assert response.status_code == 500
+    assert "Có lỗi" in text
+    assert "Traceback" not in text
+
+
+def test_title_is_html_escaped():
+    page = make_page()
+    page.results[0].title = "<script>alert(1)</script>"
+    text = make_client(FakeService(page)).get("/?q=covid").get_data(as_text=True)
+    assert "<script>alert(1)</script>" not in text
+    assert "&lt;script&gt;" in text
+
+
+def test_healthz_reports_ready():
+    response = make_client().get("/healthz")
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "ok"

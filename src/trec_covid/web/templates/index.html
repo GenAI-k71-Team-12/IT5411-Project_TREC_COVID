@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+  {% if page_data is none %}
+    <section class="hero">
+      <h1>Tìm kiếm tài liệu y sinh quy mô lớn</h1>
+      <p>
+        Hệ thống kết hợp BM25, dense retrieval (MedCPT), fusion và cross-encoder
+        rerank trên bộ dữ liệu CORD-19. Mỗi kết quả kèm một câu trích dẫn
+        <strong>nguyên văn</strong> từ abstract.
+      </p>
+      <div class="examples">
+        <span>Thử:</span>
+        <a href="{{ url_for('index', q='remdesivir covid treatment') }}">remdesivir covid treatment</a>
+        <a href="{{ url_for('index', q='vaccine efficacy') }}">vaccine efficacy</a>
+        <a href="{{ url_for('index', q='airborne transmission') }}">airborne transmission</a>
+      </div>
+    </section>
+  {% elif page_data.total_hits == 0 %}
+    <section class="empty-state">
+      <h1>Không tìm thấy kết quả</h1>
+      <p>Không có tài liệu nào khớp với <strong>{{ q }}</strong>. Thử từ khoá ngắn hơn hoặc đồng nghĩa khác.</p>
+      <a class="button" href="{{ url_for('index') }}">Về trang chủ</a>
+    </section>
+  {% else %}
+    <section class="result-summary">
+      <p>
+        Khoảng <strong>{{ page_data.total_hits }}</strong> kết quả cho
+        <strong>{{ q }}</strong>
+        · trang {{ page_data.page }}/{{ page_data.total_pages }}
+        · {{ page_data.timings.total_ms|round(0)|int }} ms
+      </p>
+      <a class="debug-toggle"
+         href="{{ url_for('index', q=page_data.query, page=page_data.page, debug=none if debug else '1') }}">
+        {{ 'Tắt so sánh điểm' if debug else 'So sánh điểm BM25 / Dense / Fusion / Rerank' }}
+      </a>
+    </section>
+
+    {% if debug %}
+      <section class="latency-bar">
+        <span>BM25 {{ page_data.timings.bm25_ms|round(0)|int }} ms</span>
+        <span>Dense {{ page_data.timings.dense_ms|round(0)|int }} ms</span>
+        <span>Fusion {{ page_data.timings.fusion_ms|round(0)|int }} ms</span>
+        <span>Rerank {{ page_data.timings.rerank_ms|round(0)|int }} ms</span>
+        <span>Snippet {{ page_data.timings.snippet_ms|round(0)|int }} ms</span>
+        <span>Tổng {{ page_data.timings.total_ms|round(0)|int }} ms</span>
+      </section>
+    {% endif %}
+
+    <section class="results">
+      {% for item in page_data.results %}
+        {% include "_card.html" %}
+      {% endfor %}
+    </section>
+
+    {% if page_data.total_pages > 1 %}
+      {% set first = [1, page_data.page - 2]|max %}
+      {% set last = [page_data.total_pages, page_data.page + 2]|min %}
+      <nav class="pagination" aria-label="Phân trang">
+        {% if page_data.page > 1 %}
+          <a href="{{ url_for('index', q=page_data.query, page=page_data.page-1, debug='1' if debug else none) }}">← Trước</a>
+        {% endif %}
+
+        {% if first > 1 %}
+          <a href="{{ url_for('index', q=page_data.query, page=1, debug='1' if debug else none) }}">1</a>
+          {% if first > 2 %}<span class="gap">…</span>{% endif %}
+        {% endif %}
+
+        {% for number in range(first, last + 1) %}
+          {% if number == page_data.page %}
+            <span class="current" aria-current="page">{{ number }}</span>
+          {% else %}
+            <a href="{{ url_for('index', q=page_data.query, page=number, debug='1' if debug else none) }}">{{ number }}</a>
+          {% endif %}
+        {% endfor %}
+
+        {% if last < page_data.total_pages %}
+          {% if last < page_data.total_pages - 1 %}<span class="gap">…</span>{% endif %}
+          <a href="{{ url_for('index', q=page_data.query, page=page_data.total_pages, debug='1' if debug else none) }}">{{ page_data.total_pages }}</a>
+        {% endif %}
+
+        {% if page_data.page < page_data.total_pages %}
+          <a href="{{ url_for('index', q=page_data.query, page=page_data.page+1, debug='1' if debug else none) }}">Sau →</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% endif %}
+{% endblock %}
