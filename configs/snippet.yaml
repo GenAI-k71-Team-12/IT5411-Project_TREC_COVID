@@ -13,7 +13,7 @@ splitter:
     - "i.e"
     - vs
     - Fig
-    - No
+    - "No"
     - Dr
     - approx
     - ref
@@ -23,11 +23,14 @@ scoring:
   model: ncbi/MedCPT-Cross-Encoder
   max_length: 128             # câu ngắn — không cần 512
   batch_size: 32
-  fallback_below: 0.30        # dưới ngưỡng -> hiển thị 2 câu đầu abstract
+  # Không dùng ngưỡng xác suất: MedCPT Cross-Encoder trả logit, không phải 0–1.
+  # Fallback khi KHÔNG câu nào chứa keyword của query, hoặc model lỗi -> lexical.
+
+truncate_words: 40            # câu dài hơn -> cửa sổ quanh keyword + "…"
 
 highlight:
   stem: true
-  css_class: mark
+  css_class: hl
 
 cache:
   enabled: true

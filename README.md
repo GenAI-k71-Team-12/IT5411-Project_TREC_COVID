@@ -46,7 +46,7 @@ Query
 Ba quyết định kiến trúc cốt lõi (xem `docs/adr/`):
 
 1. **Đánh giá bằng `trec_eval` cục bộ**, không nộp Kaggle — chủ động chạy ablation nhiều lần.
-2. **Tách câu lúc truy vấn**, không lưu `sentences[]` cho 170k bài — chỉ 10 bài/trang cần, ~10 ms.
+2. **Tách câu lúc truy vấn**, không lưu `sentences[]` cho toàn bộ corpus — chỉ 10 bài/trang cần, ~10 ms.
 3. **Snippet là trích nguyên văn** từ abstract — không tóm tắt, không dùng LLM sinh văn bản.
 
 ---
@@ -156,6 +156,33 @@ python scripts/06_serve_web.py           # http://localhost:5000
 
 > Máy chưa cài `pyserini` hoặc chưa có Java thì thêm `--backend bm25s` vào lệnh
 > số 2 — chỉ mục vẫn dựng được (chậm hơn, dùng cho test/CI).
+
+### 5.1. Web demo
+
+```powershell
+# Nạp sẵn model/index rồi mới mở cổng (khuyến nghị khi demo)
+python scripts/06_serve_web.py --warmup
+
+# Đổi cổng hoặc bật debug Flask
+python scripts/06_serve_web.py --port 5001 --debug
+```
+
+Mở <http://127.0.0.1:5000>, nhập câu truy vấn. Các tham số URL:
+
+| Tham số | Ý nghĩa |
+|---|---|
+| `q` | câu truy vấn, ví dụ `/?q=remdesivir+covid+treatment` |
+| `page` | trang kết quả, 10 bài/trang |
+| `debug=1` | hiện hạng/điểm BM25, Dense, Fusion, Rerank và độ trễ từng tầng |
+
+- Doc Store, BM25, FAISS và MedCPT Cross-Encoder chỉ nạp **một lần** lúc khởi
+  động; request đầu tiên có thể chậm hơn do CUDA khởi tạo.
+- Snippet chỉ tính cho 10 bài của trang đang xem và được cache theo
+  `(query_hash, cord_uid)`; lần xem lại gần như tức thời.
+- Giao diện dùng CSS/JS/font cục bộ, **không CDN**: ngắt mạng vẫn render đúng.
+  Model đã có trong HuggingFace cache thì không cần tải lại.
+- `GET /healthz` trả JSON trạng thái (`documents`, `page_size`) để kiểm tra
+  nhanh trước khi demo.
 
 ---
 

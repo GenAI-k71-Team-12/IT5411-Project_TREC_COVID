@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Có lỗi · TREC-COVID Search{% endblock %}
+
+{% block content %}
+  <section class="error-state">
+    <h1>Có lỗi</h1>
+    <p>{{ message }}</p>
+    <a class="button" href="{{ url_for('index') }}">Về trang chủ</a>
+  </section>
+{% endblock %}

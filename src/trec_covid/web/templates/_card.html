@@ -1,0 +1,68 @@
+<article class="card" id="{{ item.cord_uid }}">
+  <div class="rank" aria-label="Hạng {{ item.rank }}">#{{ item.rank }}</div>
+
+  <div class="card-body">
+    <h2 class="card-title">
+      {% if item.doi %}
+        <a href="https://doi.org/{{ item.doi }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
+      {% else %}
+        {{ item.title }}
+      {% endif %}
+    </h2>
+
+    <p class="meta">
+      {% if item.authors %}<span class="authors">{{ item.authors }}</span>{% endif %}
+      {% if item.journal %}<span>{{ item.journal }}</span>{% endif %}
+      {% if item.publish_time %}<span>{{ item.publish_time }}</span>{% endif %}
+      {% if item.doi %}<span class="doi">DOI: {{ item.doi }}</span>{% endif %}
+    </p>
+
+    <p class="snippet">{{ item.snippet_html|safe }}</p>
+    <p class="snippet-source">
+      {% if item.has_abstract %}
+        trích nguyên văn từ abstract
+      {% else %}
+        bài không có abstract
+      {% endif %}
+    </p>
+
+    {% if debug %}
+      {% set branch = page_data.branch_scores.get(item.cord_uid) %}
+      {% if branch %}
+        <table class="debug-table">
+          <thead>
+            <tr>
+              <th>Tầng</th>
+              <th>Hạng</th>
+              <th>Điểm</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>BM25</td>
+              <td>{{ branch.bm25_rank if branch.bm25_rank is not none else '–' }}</td>
+              <td>{{ '%.3f'|format(branch.bm25_score) if branch.bm25_score is not none else '–' }}</td>
+            </tr>
+            <tr>
+              <td>Dense</td>
+              <td>{{ branch.dense_rank if branch.dense_rank is not none else '–' }}</td>
+              <td>{{ '%.3f'|format(branch.dense_score) if branch.dense_score is not none else '–' }}</td>
+            </tr>
+            <tr>
+              <td>Fusion</td>
+              <td>{{ branch.fused_rank if branch.fused_rank is not none else '–' }}</td>
+              <td>–</td>
+            </tr>
+            <tr>
+              <td>Rerank (CE)</td>
+              <td>{{ branch.final_rank }}</td>
+              <td>{{ '%.3f'|format(branch.rerank_score) if branch.rerank_score is not none else '–' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <div class="score" title="Điểm xếp hạng">{{ '%.2f'|format(item.score) }}</div>
+</article>
