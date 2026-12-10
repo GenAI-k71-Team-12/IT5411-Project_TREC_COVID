@@ -318,6 +318,22 @@ def test_title_is_html_escaped():
     assert "&lt;script&gt;" in text
 
 
+def test_title_only_document_renders_without_breaking_card():
+    page = make_page(total_hits=1, total_pages=1)
+    item = page.results[0]
+    item.title = "Title only"
+    item.abstract = ""
+    item.snippet_html = '<span class="text-muted">Không có tóm tắt</span>'
+    item.snippet_text = ""
+    item.has_abstract = False
+
+    text = make_client(FakeService(page)).get("/?q=covid").get_data(as_text=True)
+
+    assert "Title only" in text
+    assert "Không có tóm tắt" in text
+    assert "bài không có abstract" in text
+
+
 def test_healthz_reports_ready():
     response = make_client().get("/healthz")
     assert response.status_code == 200
