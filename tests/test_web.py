@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from dataclasses import asdict, replace
 from pathlib import Path
 
@@ -362,3 +364,18 @@ def test_script_shows_loading_state_on_submit():
     text = make_client().get("/").get_data(as_text=True)
     assert 'id="loading"' in text
     assert "hidden" in text[text.index('id="loading"') :].split(">", 1)[0]
+
+
+def test_serve_script_help_works_on_windows_console():
+    repo_root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [sys.executable, str(repo_root / "scripts" / "06_serve_web.py"), "--help"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "--port" in result.stdout
+    assert "--warmup" in result.stdout
