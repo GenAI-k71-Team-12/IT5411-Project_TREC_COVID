@@ -350,6 +350,7 @@ def test_results_render_cards_with_snippet_and_source_label():
     assert "10.1000/example" in text
     assert "trích nguyên văn" in text
     assert "<mark>vaccine</mark>" in text
+    assert 'title="Điểm xếp hạng"' in text
 
 
 def test_pagination_preserves_query_and_page():
@@ -399,6 +400,15 @@ def test_service_error_returns_friendly_500():
     text = response.get_data(as_text=True)
     assert response.status_code == 500
     assert "Có lỗi" in text
+    assert "Traceback" not in text
+
+
+def test_unknown_route_returns_friendly_404():
+    response = make_client().get("/khong-ton-tai")
+    text = response.get_data(as_text=True)
+
+    assert response.status_code == 404
+    assert "Không tìm thấy trang" in text
     assert "Traceback" not in text
 
 

@@ -38,8 +38,9 @@ y sinh:
 - dấu ba chấm và dấu ngoặc đóng: `data.) The next`.
 
 Điểm quan trọng là **năm kết thúc câu vẫn phải cắt**. Ví dụ `in 2019. The next study` được tách
-thành hai câu, khác với cách xử lý thô “số trước dấu chấm thì không cắt”. Trên mẫu 1.500 abstract
-ngẫu nhiên (13.110 câu), phép kiểm tra ghép lại chuỗi câu cho **0 sai lệch** so với văn bản gốc.
+thành hai câu, khác với cách xử lý thô “số trước dấu chấm thì không cắt”. Unit test
+`test_reassembling_sentences_preserves_all_text` xác nhận phép ghép lại các câu không làm mất nội
+dung của văn bản gốc.
 
 ### 2.2. Chọn câu dẫn chứng
 
@@ -126,9 +127,9 @@ Docid không có trong Doc Store được **lọc trước khi rerank**. Đây l
 hiện và sửa: nếu lọc sau rerank, một docid cũ có thể làm `rerank()` ném `KeyError` và biến toàn bộ
 truy vấn thành trang lỗi. Regression test dùng `rerank()` thật với một docid giả đã xác nhận.
 
-Rerank và sinh snippet dùng chung một GPU 4 GB, nên được bảo vệ bằng một khóa (lock) trong
-`SearchService`. Hai request đồng thời không thể cùng chạy mô hình; đổi lại, truy vấn được xử lý
-tuần tự và ổn định hơn trong lúc demo.
+Rerank và sinh snippet dùng chung một GPU 4 GB, nên hai bước này được đặt trong cùng một khóa
+(lock) của `SearchService`; hai request không thể chạy đồng thời rerank/snippet. BM25 và Dense vẫn
+chạy ngoài lock. Nhờ vậy, phần dùng GPU được xử lý tuần tự và ổn định hơn trong lúc demo.
 
 ### 3.2. Route và trạng thái
 
@@ -139,7 +140,7 @@ Flask app nằm trong `src/trec_covid/web/app.py`:
 | `GET /` | Trang chủ, nhận `q`, `page`, `debug` |
 | `GET /healthz` | Kiểm tra service và số bài đã nạp |
 
-Trang `/` có bốn trạng thái: **chưa nhập truy vấn**, **đang tải**, **có kết quả**, **rỗng**
+Trang `/` có năm trạng thái: **chưa nhập truy vấn**, **đang tải**, **có kết quả**, **rỗng**
 (không có kết quả) và **lỗi** (thân thiện, không lộ traceback). `page` không hợp lệ được đưa về 1;
 `page` vượt quá tổng số trang được kẹp về trang cuối.
 
@@ -147,7 +148,7 @@ Trang `/` có bốn trạng thái: **chưa nhập truy vấn**, **đang tải**,
 
 Mỗi card hiển thị:
 
-- hạng, title (liên kết DOI/PMC nếu có);
+- hạng, title (liên kết DOI nếu có);
 - authors, journal, `publish_time`, DOI;
 - snippet đã tô sáng, kèm nhãn “trích nguyên văn từ abstract”;
 - điểm xếp hạng và trạng thái không có abstract.
@@ -182,9 +183,9 @@ phòng không có Internet.
 
 | Nhóm | Kết quả |
 |---|---|
-| Toàn bộ test suite | **282 passed, 1 skipped** (21,92 s) |
+| Toàn bộ test suite | **283 passed, 1 skipped** |
 | `tests/test_snippet.py` | 27 test |
-| `tests/test_web.py` | 23 test |
+| `tests/test_web.py` | 24 test |
 | Smoke test với index thật (`RUN_SLOW=1`) | Passed |
 | Ruff trên `src`, `tests`, `scripts/06_serve_web.py` | Clean |
 
@@ -251,8 +252,9 @@ Server chạy tại `127.0.0.1:5000` đã được kiểm tra thủ công:
 
 1. **Khởi động** (một lần):
    ```powershell
-   python scripts/06_serve_web.py --warmup "remdesivir covid treatment"
+   python scripts/06_serve_web.py --warmup
    ```
+   Cờ `--warmup` chạy truy vấn mặc định `remdesivir covid treatment` để làm nóng model/index.
    Script in số bài, thời gian nạp, thời gian warmup và địa chỉ `http://127.0.0.1:5000`.
 
 2. **Truy vấn chính**: nhập `remdesivir covid treatment`, nhấn tìm. Chỉ ra snippet được tô sáng và
