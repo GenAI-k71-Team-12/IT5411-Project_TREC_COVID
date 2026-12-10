@@ -160,32 +160,37 @@ class SearchService:
         dense_results = self._dense_search(query, top_k=1000)
         after_dense = perf_counter()
 
-        fused = self._fuse(bm25_results, dense_results, self._fusion_config)
-        after_fusion = perf_counter()
-
-        reranked = [
+        fused = [
             document
-            for document in self._rerank(
-                query,
-                fused,
-                self._docs_text,
-                self._scorer,
-                top_k=self._rerank_top_k,
-            )
+            for document in self._fuse(bm25_results, dense_results, self._fusion_config)
             if document.cord_uid in self.documents
         ]
-        after_rerank = perf_counter()
+        after_fusion = perf_counter()
 
-        total_hits = len(reranked)
-        total_pages = ceil(total_hits / self.page_size) if total_hits else 0
-        page = max(1, min(page, max(total_pages, 1)))
-        start = (page - 1) * self.page_size
-        page_docs = reranked[start : start + self.page_size]
-
-        page_records = [self.documents[document.cord_uid] for document in page_docs]
+        # Rerank và snippet dùng chung một model; serialize để tránh OOM/CUDA.
         with self._lock:
+            reranked = [
+                document
+                for document in self._rerank(
+                    query,
+                    fused,
+                    self._docs_text,
+                    self._scorer,
+                    top_k=self._rerank_top_k,
+                )
+                if document.cord_uid in self.documents
+            ]
+            after_rerank = perf_counter()
+
+            total_hits = len(reranked)
+            total_pages = ceil(total_hits / self.page_size) if total_hits else 0
+            page = max(1, min(page, max(total_pages, 1)))
+            start = (page - 1) * self.page_size
+            page_docs = reranked[start : start + self.page_size]
+
+            page_records = [self.documents[document.cord_uid] for document in page_docs]
             snippets: dict[str, SnippetResult] = self._snippet.generate(query, page_records)
-        after_snippet = perf_counter()
+            after_snippet = perf_counter()
 
         results: list[SearchResultItem] = []
         branch_scores: dict[str, BranchScores] = {}

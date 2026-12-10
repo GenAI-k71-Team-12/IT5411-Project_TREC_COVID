@@ -261,3 +261,13 @@ def test_config_abbreviations_are_all_strings():
 
     assert abbreviations
     assert all(isinstance(item, str) for item in abbreviations)
+
+
+def test_config_highlight_class_reaches_generated_snippet():
+    from trec_covid.config import load_config
+
+    config = load_config("snippet")
+    doc = DocumentRecord("d1", "T", "The vaccine was effective in 2020.")
+    result = SnippetGenerator(scorer=FakeScorer(), config=config).generate("vaccine", [doc])["d1"]
+
+    assert '<mark class="hl">vaccine</mark>' in result.highlighted_html

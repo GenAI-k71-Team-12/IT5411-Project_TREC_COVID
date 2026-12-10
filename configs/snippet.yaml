@@ -30,7 +30,7 @@ truncate_words: 40            # câu dài hơn -> cửa sổ quanh keyword + "�
 
 highlight:
   stem: true
-  css_class: mark
+  css_class: hl
 
 cache:
   enabled: true

@@ -46,7 +46,7 @@ Query
 Ba quyết định kiến trúc cốt lõi (xem `docs/adr/`):
 
 1. **Đánh giá bằng `trec_eval` cục bộ**, không nộp Kaggle — chủ động chạy ablation nhiều lần.
-2. **Tách câu lúc truy vấn**, không lưu `sentences[]` cho 170k bài — chỉ 10 bài/trang cần, ~10 ms.
+2. **Tách câu lúc truy vấn**, không lưu `sentences[]` cho toàn bộ corpus — chỉ 10 bài/trang cần, ~10 ms.
 3. **Snippet là trích nguyên văn** từ abstract — không tóm tắt, không dùng LLM sinh văn bản.
 
 ---

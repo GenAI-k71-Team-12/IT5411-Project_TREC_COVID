@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import threading
 from dataclasses import asdict, replace
 from pathlib import Path
 
@@ -172,6 +173,91 @@ def test_unknown_docids_are_skipped():
     assert page.results == []
 
 
+def test_unknown_docids_are_filtered_before_real_rerank():
+    class FixedScorer:
+        def __call__(self, query, texts):
+            return [1.0 for _ in texts]
+
+    service = SearchService(
+        bm25_search=lambda query, top_k=1000: [],
+        dense_search=lambda query, top_k=1000: [],
+        documents=make_documents(2),
+        fusion_config={},
+        scorer=FixedScorer(),
+        snippet_generator=FakeSnippetGenerator(),
+        fuse_fn=lambda bm25, dense, config: [
+            ScoredDocument("ghost", 2.0, 1),
+            ScoredDocument("d00", 1.0, 2),
+        ],
+    )
+
+    page = service.search("vaccine")
+
+    assert page.total_hits == 1
+    assert [result.cord_uid for result in page.results] == ["d00"]
+    assert page.results[0].snippet_text == "Snippet d00"
+
+
+def test_rerank_is_serialized_with_snippet():
+    first_entered = threading.Event()
+    release_first = threading.Event()
+    second_entered = threading.Event()
+    calls = 0
+    calls_lock = threading.Lock()
+
+    def blocking_rerank(query, fused, docs, scorer, top_k=50):
+        nonlocal calls
+        with calls_lock:
+            calls += 1
+            call_number = calls
+        if call_number == 1:
+            first_entered.set()
+            release_first.wait(timeout=2)
+        else:
+            second_entered.set()
+        return [
+            ScoredDocument(
+                document.cord_uid,
+                1.0,
+                index + 1,
+                metadata={"fused_rank": index + 1},
+            )
+            for index, document in enumerate(fused)
+        ]
+
+    service = SearchService(
+        bm25_search=lambda query, top_k=1000: [ScoredDocument("d00", 1.0, 1)],
+        dense_search=lambda query, top_k=1000: [],
+        documents=make_documents(1),
+        snippet_generator=FakeSnippetGenerator(),
+        fuse_fn=lambda bm25, dense, config: [ScoredDocument("d00", 1.0, 1)],
+        rerank_fn=blocking_rerank,
+    )
+    errors: list[Exception] = []
+
+    def run_search() -> None:
+        try:
+            service.search("vaccine")
+        except Exception as exc:  # noqa: BLE001 - ghi lại lỗi thread để assert
+            errors.append(exc)
+
+    first = threading.Thread(target=run_search)
+    first.start()
+    assert first_entered.wait(timeout=2), "rerank đầu tiên không chạy"
+
+    second = threading.Thread(target=run_search)
+    second.start()
+    try:
+        assert not second_entered.wait(timeout=0.3), "rerank chạy song song ngoài lock"
+    finally:
+        release_first.set()
+        first.join(timeout=2)
+        second.join(timeout=2)
+
+    assert not errors
+    assert not first.is_alive() and not second.is_alive()
+
+
 def test_timings_have_all_stages():
     page = make_service().search("vaccine")
     assert set(asdict(page.timings)) == {
@@ -273,12 +359,18 @@ def test_pagination_preserves_query_and_page():
 
 
 def test_debug_mode_shows_four_branch_scores_and_latency():
-    text = make_client().get("/?q=covid&debug=1").get_data(as_text=True)
-    assert "BM25" in text
-    assert "Dense" in text
-    assert "Fusion" in text
-    assert "Rerank" in text
-    assert "ms" in text
+    client = make_client()
+    debug_text = client.get("/?q=covid&debug=1").get_data(as_text=True)
+    plain_text = client.get("/?q=covid").get_data(as_text=True)
+
+    assert 'class="latency-bar"' in debug_text
+    assert 'class="debug-table"' in debug_text
+    for stage in ("BM25", "Dense", "Fusion", "Rerank"):
+        assert stage in debug_text
+    assert "Tổng" in debug_text and "ms" in debug_text
+
+    assert 'class="latency-bar"' not in plain_text
+    assert 'class="debug-table"' not in plain_text
 
 
 def test_invalid_page_falls_back_to_one():
@@ -332,6 +424,7 @@ def test_title_only_document_renders_without_breaking_card():
     assert "Title only" in text
     assert "Không có tóm tắt" in text
     assert "bài không có abstract" in text
+    assert "trích nguyên văn từ abstract" not in text
 
 
 def test_healthz_reports_ready():

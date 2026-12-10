@@ -19,8 +19,11 @@
 
     <p class="snippet">{{ item.snippet_html|safe }}</p>
     <p class="snippet-source">
-      trích nguyên văn từ abstract
-      {% if not item.has_abstract %}· bài không có abstract{% endif %}
+      {% if item.has_abstract %}
+        trích nguyên văn từ abstract
+      {% else %}
+        bài không có abstract
+      {% endif %}
     </p>
 
     {% if debug %}
