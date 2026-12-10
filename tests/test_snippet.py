@@ -252,3 +252,12 @@ def test_generate_snippets_helper_returns_all_documents():
     results = SnippetGenerator(scorer=FakeScorer(), config=CFG).generate("vaccine", docs)
     assert set(results) == {"d1", "d2"}
     assert results["d2"].has_abstract is False
+
+
+def test_config_abbreviations_are_all_strings():
+    from trec_covid.config import load_config
+
+    abbreviations = load_config("snippet")["splitter"]["abbreviations"]
+
+    assert abbreviations
+    assert all(isinstance(item, str) for item in abbreviations)
